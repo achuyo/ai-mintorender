@@ -145,7 +145,7 @@ const TXS={qmarble:['qmarble',0],woak:['woak',.45],oakF:['oakF',.7],oak:['oak',.
 const txc={};
 function txLoad(set,suf,srgb){const k=set+'_'+suf;if(txc[k])return txc[k];const ft=TXM[set].ft,t=tl.load(SRC.tx(k));t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/ft[0],1/ft[1]);
   t.anisotropy=renderer.capabilities.getMaxAnisotropy();if(srgb)t.encoding=THREE.sRGBEncoding;return txc[k]=t;}
-function applyTx(m,nm){const d=TXS[nm];if(!d||!TXM[d[0]])return;const maps=TXM[d[0]].maps;
+function applyTx(m,nm){const d=/^G_oakF(\.\d+)?$/.test(m.name||'')?['herring',.7]:TXS[nm];if(!d||!TXM[d[0]])return;const maps=TXM[d[0]].maps;
   if(maps.includes('a')){m.map=txLoad(d[0],'a',true);if(!d[2])m.color.setRGB(1,1,1);}
   if(maps.includes('n')&&d[1]>0){m.normalMap=txLoad(d[0],'n',false);m.normalScale=new THREE.Vector2(d[1],-d[1]);}
   if(maps.includes('r')){m.roughnessMap=txLoad(d[0],'r',false);m.roughness=1;m.metalness=0;}
