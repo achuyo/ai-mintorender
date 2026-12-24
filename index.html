@@ -495,15 +495,15 @@ function yard75(root){const T=THREE,S=V72.sun,r=rnd(7575),L=h=>new T.Color(h).co
     for(let i=0;i<5;i++){const z=z0+.42+i*(z1-z0-.84)/4;ad(new T.CylinderGeometry(.092,.092,.02,28).rotateZ(Math.PI/2).translate(x1+.01,y0+.19,z),pol);ad(new T.CylinderGeometry(.062,.070,.09,24).rotateZ(Math.PI/2).translate(x1+.06,y0+.19,z),dk);}
     old.forEach(o=>{o.visible=false;V72.hide.push(o);});}}
 }
-// living-room television: real footage (public-domain clips of a flower opening, a butterfly and a bee), glass with a faint sheen
+// living-room television: real footage (lions, a flower, a butterfly and a bee, Wikimedia Commons, see wildlife_credits.txt), glass with a faint sheen
 function tv75(){const T=THREE;if(!XTR.tt||V72.tv)return;let mesh=null;scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.map===XTR.tt)mesh=o;});if(!mesh)return;
-  const mat=new T.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});const im=tl.load('tx/nature.jpg',t=>{if(!V72.tvOn){mat.map=t;mat.needsUpdate=true;}});im.encoding=T.sRGBEncoding;mat.map=im;mat.color.setScalar(window.TVK||1.25);mesh.material=mat;mesh.scale.set(.988,.985,1);
+  const mat=new T.MeshBasicMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});const im=tl.load('tx/wildlife.jpg',t=>{if(!V72.tvOn){mat.map=t;mat.needsUpdate=true;}});im.encoding=T.sRGBEncoding;mat.map=im;mat.color.setScalar(window.TVK||1.25);mesh.material=mat;mesh.scale.set(.988,.985,1);
   const cv=document.createElement('canvas');cv.width=256;cv.height=144;const x=cv.getContext('2d'),g=x.createLinearGradient(30,0,226,144);g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.38,'rgba(255,255,255,.10)');g.addColorStop(.40,'rgba(255,255,255,.02)');g.addColorStop(1,'rgba(255,255,255,.12)');x.fillStyle=g;x.fillRect(0,0,256,144);
   const gl=new T.Mesh(mesh.geometry,new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,opacity:.055,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6}));gl.position.copy(mesh.position);gl.position.z-=.004;gl.rotation.copy(mesh.rotation);gl.scale.copy(mesh.scale);scene.add(gl);
   const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';V72.tv=v;
-  const start=()=>{v.play().catch(()=>{});};let tried=0;v.addEventListener('error',()=>{if(tried++)return;fetch('tx/nature.mp4').then(r=>r.blob()).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));start();}).catch(()=>{});});
+  const start=()=>{v.play().catch(()=>{});};let tried=0;v.addEventListener('error',()=>{if(tried++)return;fetch('tx/wildlife.mp4').then(r=>r.blob()).then(b=>{v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));start();}).catch(()=>{});});
   v.addEventListener('playing',()=>{if(V72.tvOn)return;V72.tvOn=1;const t=new T.VideoTexture(v);t.encoding=T.sRGBEncoding;t.minFilter=T.LinearFilter;t.generateMipmaps=false;mat.map=t;mat.needsUpdate=true;});
-  v.src='tx/nature.mp4';start();for(const k of ['pointerdown','keydown'])addEventListener(k,()=>{if(v.paused&&V72.tvNear)start();});
+  v.src='tx/wildlife.mp4';start();for(const k of ['pointerdown','keydown'])addEventListener(k,()=>{if(v.paused&&V72.tvNear)start();});
   setInterval(()=>{const near=Math.abs(W.feet)<3&&Math.hypot(W.x-23,W.z-14)<45;V72.tvNear=near;if(near&&v.paused&&!document.hidden)start();else if(!near&&!v.paused)v.pause();},900);}
 function foliage(o,seed){ // replace a smooth canopy sphere with a clump of leafy lobes
   const g=o.geometry;g.computeBoundingBox();const bb=g.boundingBox,c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());const R=Math.max(sz.x,sz.y,sz.z)/2,r=rnd(seed),parts=[];
@@ -1119,6 +1119,7 @@ const LABS=[
 [17.9,14.6,45.6,'y','Curtains','Yours · lined linen panels on a black rod, stacked off the glass · ~$300–900 per window'],
 [19.0,3.9,4.0,'y','Leather sectionals','Yours · espresso leather, headrest backs'],
 [22.2,2.5,6.0,'y','Coffee table','Yours'],
+[20.6,3.3,15.2,'y','Lion footage','Gregory Smith, Bernard Dupont · CC BY-SA 2.0'],
 [23.0,8.0,15.2,'y','TV, console + slat wall','Yours · slat wall ~$1,500–4,000'],
 [28.4,3.1,13.4,'y','Robot vacuum + dock','Yours'],
 [28.9,2.7,15.0,'y','Air purifier','Yours'],
