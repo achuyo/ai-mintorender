@@ -79,6 +79,8 @@ function txImg(k){if(TXI[k])return TXI[k];TXQ.n++;return TXI[k]=new Promise(done
 function txTex(k){const c=document.createElement('canvas');c.width=c.height=2;const x=c.getContext('2d'),a=TXAVG[k]||(/_n$/.test(k)?[128,128,255]:/_r$/.test(k)?[190,190,190]:[170,165,158]);x.fillStyle='rgb('+a.join()+')';x.fillRect(0,0,2,2);
  const t=new THREE.Texture(c);t.needsUpdate=true;TXH.push({k,t});txImg(k).then(im=>{if(im&&!t.userData_hi){t.image=im;t.needsUpdate=true;}});return t;}
 // k82: the house opens on small surface images; once you are in, the sharp ones replace them, the floor you are on first
+// a texture straight from finished pixels: Chrome can undo putImageData on a canvas before it reaches the graphics card
+function pxTex(id){const t=new THREE.DataTexture(new Uint8Array(id.data.buffer),id.width,id.height,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.flipY=true;t.needsUpdate=true;return t;}
 const TXH=[],TXAFTER=[],HI={n:0,ok:0,t0:0,ms:0};
 async function sharpen(){HI.t0=performance.now();TXAFTER.forEach(f=>f());if(LITE)return;
   if(PH)try{localStorage.setItem('a82','1');addEventListener('pagehide',()=>localStorage.removeItem('a82'));document.addEventListener('visibilitychange',()=>{if(document.hidden)localStorage.removeItem('a82');});}catch(_){}
@@ -309,7 +311,7 @@ function streets(root){ // plain blocks out, detailed brick houses in, same foot
     outdoor.push([m,m.color.clone(),'c']);const me=new THREE.Mesh(g,m);me.name='street_'+k;me.matrixAutoUpdate=false;scene.add(me);}
   // brick and shingle textures: the ones already on the page, greyed and levelled so each house keeps its own colour
   const grey=(set,ft,keys)=>{const im=new Image();im.onload=()=>{try{const N=1024,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d');x.drawImage(im,0,0,N,N);const id=x.getImageData(0,0,N,N),d=id.data;let s=0;for(let i=0;i<d.length;i+=4){const l=.3*d[i]+.59*d[i+1]+.11*d[i+2];d[i]=l;d[i+1]=d[i]*.35+l*.65;s+=l;}const mean=s/(d.length/4);
-      for(let i=0;i<d.length;i+=4){const l=d[i],v=Math.max(0,Math.min(255,175*(1+.85*(l/mean-1))));d[i]=v;d[i+1]=v;d[i+2]=v;}x.putImageData(id,0,0);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/ft,1/ft);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;
+      for(let i=0;i<d.length;i+=4){const l=d[i],v=Math.max(0,Math.min(255,175*(1+.85*(l/mean-1))));d[i]=v;d[i+1]=v;d[i+2]=v;}const t=pxTex(id);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/ft,1/ft);t.anisotropy=8;t.encoding=THREE.sRGBEncoding;
       for(const k of keys)if(M[k]){M[k].map=t;M[k].color.multiplyScalar(2.05);const e=outdoor.find(q=>q[0]===M[k]);if(e)e[1].copy(M[k].color);M[k].needsUpdate=true;}}catch(e){console.warn('street tx',e);}};if(SMALL)txImg(set+'_a').then(i=>{if(i)im.src=i.src;});else TXAFTER.push(()=>{im.src='tx/'+set+'_a.jpg';});};
   grey('brick',4,['brA','brB','brC']);grey('stack',5,['brS']);grey('shingle',4,['roof']);
   if(SRC.b64===undefined||true)window.__streets=Object.keys(G).length;
@@ -559,7 +561,7 @@ function carpet(m){ // swap the cartoon swirl pattern for a fine cut-pile grain 
   try{const im=m.map.image,c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.drawImage(im,0,0,64,64);const d=x.getImageData(0,0,64,64).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];}const n=d.length/4;r/=n;g/=n;b/=n;
     const N=256,cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d'),id=cx.createImageData(N,N),rr=rnd(77);
     for(let i=0;i<N*N;i++){const k=.93+.14*rr()+((i%N)%2?.012:-.012);id.data[i*4]=Math.min(255,r*k);id.data[i*4+1]=Math.min(255,g*k);id.data[i*4+2]=Math.min(255,b*k);id.data[i*4+3]=255;}
-    cx.putImageData(id,0,0);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);t.anisotropy=8;m.map=t;m.needsUpdate=true;}catch(e){console.warn('carpet',e);}}
+    const t=pxTex(id);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);t.anisotropy=8;m.map=t;m.needsUpdate=true;}catch(e){console.warn('carpet',e);}}
 const solids=[],doors=new Set(),refl=[];let meta={scale:{}},VS=1,TXM={};
 // material name -> [texture set, normal strength, keep the material's own colour as a tint]
 const TXS={leaN:['leather',.9,1],qmarble:['qmarble',0],woak:['woak',.45],oakF:['oakF',.7],oak:['oak',.6],walnut:['walnut',.6],tx_walnut:['deck',1.4],clad:['clad',1.4],tile:['tile',.5],wtile:['subway',.9],tx_subway:['subway',.9],quartz:['quartz',0],
