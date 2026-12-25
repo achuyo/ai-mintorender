@@ -62,6 +62,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
 <script>
+// k81: pictures drawn by the page itself live in ordinary memory; Chrome can blank ones kept on the graphics card while the house loads
+{const P=HTMLCanvasElement.prototype,g=P.getContext;P.getContext=function(t,o){return t==='2d'?g.call(this,t,Object.assign({willReadFrequently:true},o||{})):g.call(this,t,o);};}
 (function(){
 const SMALL=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
 const SRC=Object.assign({glb:'walk.wasm',lm:g=>'lm/'+g+(SMALL?'_m':'')+'.jpg',meta:'lm/meta.json',tx:n=>'tx/'+n+(SMALL?'_m':'')+'.jpg',txmeta:'tx/tx.json',sky:'tx/sky.jpg'},window.WALK_SRC||{});
