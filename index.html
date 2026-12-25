@@ -62,8 +62,6 @@ body{background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
 <script>
-// k81: pictures drawn by the page itself live in ordinary memory; Chrome can blank ones kept on the graphics card while the house loads
-{const P=HTMLCanvasElement.prototype,g=P.getContext;P.getContext=function(t,o){return t==='2d'?g.call(this,t,Object.assign({willReadFrequently:true},o||{})):g.call(this,t,o);};}
 (function(){
 const SMALL=matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<700;
 const SRC=Object.assign({glb:'walk.wasm',lm:g=>'lm/'+g+(SMALL?'_m':'')+'.jpg',meta:'lm/meta.json',tx:n=>'tx/'+n+(SMALL?'_m':'')+'.jpg',txmeta:'tx/tx.json',sky:'tx/sky.jpg'},window.WALK_SRC||{});
@@ -433,7 +431,8 @@ function propAtlas(){if(PROPT)return PROPT;const N=2048,cv=document.createElemen
     else if(i===5){for(let k=0;k<9;k++){c.fillStyle=k===4?d:b;c.fillRect(30+k*22,60+(k*37)%60,9,170-(k*37)%60);}}else if(i===6){c.strokeStyle=b;for(let k=0;k<4;k++){c.lineWidth=3;c.beginPath();c.ellipse(128,136,40+k*24,16+k*18,.5,0,7);c.stroke();}c.beginPath();c.arc(128,136,24,0,7);c.fill();c.fillStyle=d;c.beginPath();c.arc(212,108,9,0,7);c.fill();}
     else{c.fillRect(60,110,136,120);for(let k=0;k<4;k++)c.fillRect(56+k*38,88,24,30);c.fillStyle=d;c.beginPath();c.arc(128,200,22,Math.PI,0);c.fill();c.fillRect(106,200,44,30);}
     c.fillStyle='rgba(0,0,0,.26)';c.fillRect(0,240,w,48);c.fillStyle='#fff';c.textAlign='center';c.font='700 27px Helvetica,Arial,sans-serif';if(i!==5&&i!==2)c.fillText(t,128,273);c.fillStyle=a;c.globalAlpha=1;c.fillRect(0,246,w,0);}));
-  const t=new THREE.CanvasTexture(cv);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return PROPT=t;}
+  // k81: keep a plain copy of the finished sheet; Chrome can roll a canvas this size back to an unfinished state once the page yields
+  const t=new THREE.DataTexture(new Uint8Array(c.getImageData(0,0,N,N).data.buffer),N,N,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=4;t.needsUpdate=true;t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return PROPT=t;}
 // ---------- k75: backyard, television, smoother walking ----------
 function yard75(root){const T=THREE,S=V72.sun,r=rnd(7575),L=h=>new T.Color(h).convertSRGBToLinear(),M={};
   scene.traverse(o=>{if(!o.isMesh||!o.visible)return;const m=o.userData.mn||'';if(/^X_/.test(m))(M[m]=M[m]||[]).push(o);});
@@ -658,6 +657,8 @@ async function boot(){
         const mm=new THREE.Mesh(mg,arr[0].material);mm.matrixAutoUpdate=false;scene.add(mm);arr.forEach(o=>{o.visible=false;drop.push(o);});}}
     // hidden originals are still raycast: Raycaster ignores visibility
   }catch(e){console.warn('merge skipped',e);}
+  // hand every picture the page drew itself to the graphics card before waiting for downloads
+  {const done=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[]))for(const k of ['map','alphaMap','emissiveMap'])if(m[k]&&m[k].isCanvasTexture&&!done.has(m[k])){done.add(m[k]);try{renderer.initTexture(m[k]);}catch(e){console.warn('early upload',e);}}});}
   window.__txq=TXQ;window.__txok=await txWait(60000);
   lstat.textContent='reflections';
   {const pr=new THREE.Raycaster(),DIRS=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]],o0=new THREE.Vector3(),dv=new THREE.Vector3(),tm=renderer.toneMapping;renderer.toneMapping=THREE.NoToneMapping;
