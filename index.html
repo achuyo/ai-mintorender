@@ -169,14 +169,14 @@ uniform sampler2D srT;uniform mat4 srM;uniform float srOn;uniform float srFr;
 float srH(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 ssrMix(vec3 base,vec3 nV,float rough){
  if(srOn<.5||rough>.58)return base;
- vec3 V=normalize(vWp-cameraPosition),N=normalize(inverseTransformDirection(nV,viewMatrix));vec2 px=gl_FragCoord.xy+5.588238*mod(srFr,64.);float h1=srH(px),h2=srH(px.yx+17.3);
+ vec3 V=normalize(vWp-cameraPosition),N=normalize(inverseTransformDirection(nV,viewMatrix));float nv=-dot(V,N),nf=rough>.25?1.-smoothstep(.58,.8,nv):1.;if(nf<.01||(abs(N.y)<.5&&rough>.25))return base;vec2 px=gl_FragCoord.xy+5.588238*mod(srFr,64.);float h1=srH(px),h2=srH(px.yx+17.3);
  vec3 R=reflect(V,N);if(dot(R,V)<-.35)return base;float a=rough*rough,ph=6.2831853*h1,rr=a*.55*sqrt(h2/(1.02-h2));vec3 T1=normalize(cross(R,abs(R.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),T2=cross(R,T1);R=normalize(R+(T1*cos(ph)+T2*sin(ph))*min(rr,.35));if(dot(R,N)<.004)R=normalize(R+N*(.02-dot(R,N)));
  vec3 O=vWp+N*.012;ivec2 sz=textureSize(srT,0);vec2 fs=vec2(sz);float t=.05*(.6+.8*h1),pt=0.;vec2 uv=vec2(0.);float w=1.;bool hit=false;
- for(int i=0;i<34;i++){vec4 c=srM*vec4(O+R*t,1.);if(c.w<.12)break;uv=c.xy/c.w*.5+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;float d=texelFetch(srT,ivec2(uv*fs),0).a,df=c.w-d;if(df>.006+.0012*c.w&&df<max(.22,(t-pt)*1.6)){hit=true;w=c.w;break;}pt=t;t=t*1.19+.02;if(t>32.)break;}
+ for(int i=0;i<24;i++){vec4 c=srM*vec4(O+R*t,1.);if(c.w<.12)break;uv=c.xy/c.w*.5+.5;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;float d=texelFetch(srT,ivec2(uv*fs),0).a,df=c.w-d;if(df>.006+.0012*c.w&&df<max(.22,(t-pt)*1.4)){hit=true;w=c.w;break;}pt=t;t=t*1.27+.02;if(t>32.)break;}
  if(!hit)return base;
  float lo=pt,hi=t;for(int i=0;i<6;i++){float m=.5*(lo+hi);vec4 c=srM*vec4(O+R*m,1.);vec2 u=c.xy/c.w*.5+.5;float d=texelFetch(srT,ivec2(u*fs),0).a;if(c.w>d+.004){hi=m;uv=u;w=c.w;}else lo=m;}
- float rad=min(.05,a*hi*.42/max(w,.5)),asp=fs.x/fs.y;vec3 s=vec3(0.);float ws=0.;for(int i=0;i<10;i++){float q=sqrt((float(i)+h2)/10.)*rad,g=float(i)*2.39996+ph;vec2 u=clamp(uv+vec2(cos(g)/asp,sin(g))*q,.001,.999);vec4 v=textureLod(srT,u,0.);float k=smoothstep(1.2+hi*.5,.2,abs(v.a-w))+.05;vec3 l=min(v.rgb,vec3(6.));k/=1.+max(l.r,max(l.g,l.b));s+=l*k;ws+=k;}
- s/=max(ws,1e-4);vec2 e=smoothstep(vec2(0.),vec2(.09),uv)*smoothstep(vec2(0.),vec2(.09),1.-uv);float cf=e.x*e.y*(1.-smoothstep(18.,30.,hi))*(1.-smoothstep(.46,.58,rough))*smoothstep(-.35,-.1,dot(R,V));
+ float rad=min(.05,a*hi*.42/max(w,.5)),asp=fs.x/fs.y;vec3 s=vec3(0.);float ws=0.;for(int i=0;i<6;i++){float q=sqrt((float(i)+h2)/6.)*rad,g=float(i)*2.39996+ph;vec2 u=clamp(uv+vec2(cos(g)/asp,sin(g))*q,.001,.999);vec4 v=textureLod(srT,u,0.);float k=smoothstep(1.2+hi*.5,.2,abs(v.a-w))+.05;vec3 l=min(v.rgb,vec3(6.));k/=1.+max(l.r,max(l.g,l.b));s+=l*k;ws+=k;}
+ s/=max(ws,1e-4);vec2 e=smoothstep(vec2(0.),vec2(.09),uv)*smoothstep(vec2(0.),vec2(.09),1.-uv);float cf=nf*e.x*e.y*(1.-smoothstep(18.,30.,hi))*(1.-smoothstep(.46,.58,rough))*smoothstep(-.35,-.1,dot(R,V));
  return mix(base,s,cf);}
 #endif
 `;
@@ -733,7 +733,7 @@ async function boot(){
       const cc=new THREE.CubeCamera(.25,600,rt);cc.position.copy(q.p);scene.add(cc);cc.update(renderer,scene);scene.remove(cc);q.env=pm.fromCubemap(rt.texture).texture;if(SMALL||!renderer.capabilities.isWebGL2)rt.dispose();else q.cube=rt.texture;});
     renderer.toneMapping=tm;
     PR.forEach(q=>{if(!q.mats)return;q.mats.forEach(mc=>{mc.envMap=q.env;mc.envMapIntensity=1;if(q.cube&&mc.roughness<.45)mc.defines=Object.assign({},mc.defines,{BPCUBE:CUB+'.0'});mc.defines=Object.assign({},mc.defines,{BOXPROJ:'',SPECOCC:(1/(med(mc.userData.g)*Math.PI*.55)).toFixed(3)});
-      mc.onBeforeCompile=sh=>{sh.uniforms.bpMin={value:q.min};sh.uniforms.bpMax={value:q.max};sh.uniforms.bpPos={value:q.p};if(q.cube)sh.uniforms.bpCube={value:q.cube};sh.uniforms.srT=SR.t;sh.uniforms.srM=SR.m;sh.uniforms.srOn=SR.on;sh.uniforms.srFr=SR.f;};if(!SMALL&&!LITE&&renderer.capabilities.isWebGL2&&/^(oakF|oak|woak|walnut|tile|wtile|tx_subway|quartz|qmarble|porc\w*|black|apBlack|apGloss|apCase|c_0b0c0e|white|leaN)$/.test(mc.userData.nm||''))mc.defines.SSRF=/^(oakF|oak)$/.test(mc.userData.nm)?'3.3':/^(walnut|woak|tile)$/.test(mc.userData.nm)?'1.7':'1.0';mc.customProgramCacheKey=()=>'bp'+mc.defines.SPECOCC+(mc.defines.BPCUBE||'')+('SSRF' in mc.defines?'s'+mc.defines.SSRF:'')+(mc.defines.MACV||'');mc.needsUpdate=true;});});
+      mc.onBeforeCompile=sh=>{sh.uniforms.bpMin={value:q.min};sh.uniforms.bpMax={value:q.max};sh.uniforms.bpPos={value:q.p};if(q.cube)sh.uniforms.bpCube={value:q.cube};sh.uniforms.srT=SR.t;sh.uniforms.srM=SR.m;sh.uniforms.srOn=SR.on;sh.uniforms.srFr=SR.f;};if(!SMALL&&!LITE&&renderer.capabilities.isWebGL2&&/^(oakF|oak|woak|walnut|tile|wtile|tx_subway|quartz|qmarble|porc\w*|apGloss|c_0b0c0e)$/.test(mc.userData.nm||''))mc.defines.SSRF=/^(oakF|oak)$/.test(mc.userData.nm)?'3.3':/^(walnut|woak|tile)$/.test(mc.userData.nm)?'1.7':'1.0';mc.customProgramCacheKey=()=>'bp'+mc.defines.SPECOCC+(mc.defines.BPCUBE||'')+('SSRF' in mc.defines?'s'+mc.defines.SSRF:'')+(mc.defines.MACV||'');mc.needsUpdate=true;});});
     const near=(v)=>{let b=null,bd=1e9;PR.forEach(q=>{if(!q.env)return;const d=Math.abs(q.p.y-4.7-v.y)*4+Math.hypot(q.p.x-v.x,q.p.z-v.z);if(d<bd){bd=d;b=q;}});return b;};
     const v3=new THREE.Vector3();
     scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial&&!o.material.lightMap&&o.material.envMap===env){o.geometry.computeBoundingBox();o.geometry.boundingBox.getCenter(v3).applyMatrix4(o.matrixWorld);
@@ -764,7 +764,7 @@ function stillPass(sz){const vs='varying vec2 vUv;void main(){vUv=uv;gl_Position
     vec3 e=(hi-lo)*.25+.004;n=mix(clamp(T(texture2D(h,vUv).rgb),lo-e,hi+e),n,a);}float z=1.;if(dO>.5){float d=texture2D(dT,vUv).r;z=d>.99999?9999.:nr*fr/max(fr-d*(fr-nr),1e-5);}gl_FragColor=vec4(U(n),z);}`});
  const cp=new THREE.ShaderMaterial({uniforms:{t:{value:null}},depthTest:false,depthWrite:false,vertexShader:vs,fragmentShader:'uniform sampler2D t;varying vec2 vUv;void main(){gl_FragColor=texture2D(t,vUv);}'});
  const p=new THREE.Pass(),q=new THREE.FullScreenQuad(m);p.needsSwap=true;p.setSize=(w,h)=>{A.setSize(w,h);B.setSize(w,h);m.uniforms.px.value.set(1/w,1/h);ST.n=0;};
- p.render=(R,w,r)=>{m.uniforms.c.value=r.texture;m.uniforms.dT.value=r.depthTexture||null;m.uniforms.dO.value=r.depthTexture?1:0;m.uniforms.nr.value=cam.near;m.uniforms.fr.value=cam.far;m.uniforms.h.value=A.texture;m.uniforms.a.value=1/Math.min(ST.n+1,ST.max);q.material=m;R.setRenderTarget(B);q.render(R);const t=A;A=B;B=t;SR.t.value=A.texture;SR.m.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);SR.f.value=ST.n;SR.on.value=r.depthTexture&&!SR.off?1:0;cp.uniforms.t.value=A.texture;q.material=cp;R.setRenderTarget(p.renderToScreen?null:w);q.render(R);};
+ p.render=(R,w,r)=>{r=ST.ms||r;m.uniforms.c.value=r.texture;m.uniforms.dT.value=r.depthTexture||null;m.uniforms.dO.value=r.depthTexture?1:0;m.uniforms.nr.value=cam.near;m.uniforms.fr.value=cam.far;m.uniforms.h.value=A.texture;m.uniforms.a.value=1/Math.min(ST.n+1,ST.max);q.material=m;R.setRenderTarget(B);q.render(R);const t=A;A=B;B=t;SR.t.value=A.texture;SR.m.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);SR.f.value=ST.n;SR.on.value=r.depthTexture&&!SR.off?1:0;cp.uniforms.t.value=A.texture;q.material=cp;R.setRenderTarget(p.renderToScreen?null:w);q.render(R);};
  return p;}
 function stillBegin(){if(ST.off)return;const mv=stillMoved()||Math.abs((ST.e||0)-renderer.toneMappingExposure)>.0015;ST.e=renderer.toneMappingExposure;ST.n=mv?0:ST.n+1;
  if(composer){if(ST.n>0&&ST.pass){const s=renderer.getDrawingBufferSize(ST.s||(ST.s=new THREE.Vector2())),i=ST.n%64+1;cam.setViewOffset(s.x,s.y,halton(i,2)-.5,halton(i,3)-.5,s.x,s.y);}finalPass.uniforms.sh.value=Math.min(1,ST.n/12);}
@@ -779,8 +779,11 @@ let composer=null,expPass=null,finalPass=null;
 function setupPost(){
   if(SMALL||window.WALK_NOPOST||!THREE.EffectComposer||!THREE.UnrealBloomPass||!renderer.capabilities.isWebGL2||!renderer.extensions.get('EXT_color_buffer_float'))return;
   try{const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt=new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,encoding:THREE.LinearEncoding,depthBuffer:true,stencilBuffer:true});rt.samples=4;
-    composer=new THREE.EffectComposer(renderer,rt);if(!LITE)for(const q of [composer.renderTarget1,composer.renderTarget2]){const d=new THREE.DepthTexture(sz.x,sz.y,THREE.UnsignedInt248Type);d.format=THREE.DepthStencilFormat;d.minFilter=d.magFilter=THREE.NearestFilter;q.depthTexture=d;}composer.addPass(new THREE.RenderPass(scene,cam));try{ST.pass=stillPass(sz);composer.addPass(ST.pass);}catch(e){console.warn('still78',e);ST.off=1;}
+    const op={type:THREE.HalfFloatType,format:THREE.RGBAFormat,encoding:THREE.LinearEncoding,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
+    // the scene gets its own smooth-edged buffer without a stencil layer (Windows browsers copy that one through the processor); the later steps work on plain buffers
+    const ms=new THREE.WebGLMultisampleRenderTarget(sz.x,sz.y,Object.assign({depthBuffer:true,stencilBuffer:false},op));ms.samples=4;ms.texture.generateMipmaps=false;ms.depthTexture=new THREE.DepthTexture(sz.x,sz.y,THREE.UnsignedIntType);ms.depthTexture.format=THREE.DepthFormat;ms.depthTexture.minFilter=ms.depthTexture.magFilter=THREE.NearestFilter;ST.ms=ms;
+    composer=new THREE.EffectComposer(renderer,new THREE.WebGLRenderTarget(sz.x,sz.y,Object.assign({depthBuffer:false,stencilBuffer:false},op)));
+    const sp=new THREE.Pass();sp.needsSwap=false;sp.setSize=(w,h)=>ms.setSize(w,h);sp.render=R=>{const ac=R.autoClear;R.autoClear=false;R.setRenderTarget(ms);R.clear();R.render(scene,cam);R.autoClear=ac;};composer.addPass(sp);ST.pass=stillPass(sz);composer.addPass(ST.pass);
     const vs='varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
     expPass=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},e:{value:1}},vertexShader:vs,fragmentShader:'uniform sampler2D tDiffuse;uniform float e;varying vec2 vUv;void main(){gl_FragColor=vec4(min(texture2D(tDiffuse,vUv).rgb*e,vec3(64.)),1.);}'});composer.addPass(expPass);
     composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(sz.x,sz.y),.16,.35,2.4));
@@ -815,7 +818,7 @@ function frostPass(){if(!FR.on){if(!FR.go)return;frostInit();}if(FR.off)return;
  const see=FR.box.distanceToPoint(cam.position)<34&&cam.position.y>-1&&cam.position.y<11&&FR.fr.intersectsBox(FR.box);FR.d.value=see?1:0;if(!see)return;
  renderer.getDrawingBufferSize(FR.sz);const k=Math.min(1,560/FR.sz.x),w=Math.round(FR.sz.x*k),h=Math.round(FR.sz.y*k);if(FR.rt.width!==w||FR.rt.height!==h)FR.rt.setSize(w,h);FR.r.value.copy(FR.sz);
  for(const o of FR.ms)o.visible=false;const t=renderer.getRenderTarget();renderer.setRenderTarget(FR.rt);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(t);for(const o of FR.ms)o.visible=true;}
-function render(now){try{stillBegin();}catch(e){console.warn('still78',e);ST.off=1;}try{frostPass();}catch(e){console.warn('frost76',e);FR.on=FR.off=1;}if(composer){expPass.uniforms.e.value=renderer.toneMappingExposure/.6;finalPass.uniforms.t.value=(now||0)%1000;composer.render();}else renderer.render(scene,cam);stillEnd();}
+function render(now){scene.updateMatrixWorld();scene.autoUpdate=false;try{stillBegin();}catch(e){console.warn('still78',e);ST.off=1;}try{frostPass();}catch(e){console.warn('frost76',e);FR.on=FR.off=1;}if(composer){expPass.uniforms.e.value=renderer.toneMappingExposure/.6;finalPass.uniforms.t.value=(now||0)%1000;composer.render();}else renderer.render(scene,cam);stillEnd();scene.autoUpdate=true;}
 // ---------- first-person movement with collisions and stairs ----------
 const EXPK=window.WALK_EXPK||0.42;
 // physical lighting: meter the light falling on nearby walls, floors and ceilings (incident metering), correcting a third of the way
@@ -830,7 +833,7 @@ function stairY(x,z){let best=null,bd=2.2;for(const s of STAIRS){if(z<s.z0||z>s.
   const y=Math.max(s.y0,Math.min(s.y1,s.y0+((x-s.x0)/run+.5)*rise)),d=Math.abs(y-W.feet);if(d<bd){bd=d;best=y;}}return best;}
 // never let a step drop you more than a stair's worth or lift you onto furniture: stops falling through gaps by walls, off landings or out of the house
 function canStand(x,z){if(stairY(x,z)!==null)return true;const fl=floorAt(x,z);return fl!==null&&fl>=W.feet-1.6&&fl<=W.feet+1.0;}
-function floorAt(x,z){o3.set(x,W.feet+1.25,z);ray.set(o3,DOWN);ray.far=40;const h=ray.intersectObjects(solids,false).find(x=>!doors.has(x.object));return h?h.point.y:null;}
+const FLC=[];function floorAt(x,z){for(const c of FLC)if(c[0]===x&&c[1]===z&&c[2]===W.feet&&c[3]===solids.length)return c[4];o3.set(x,W.feet+1.25,z);ray.set(o3,DOWN);ray.far=40;const h=ray.intersectObjects(solids,false).find(x=>!doors.has(x.object)),y=h?h.point.y:null;FLC.unshift([x,z,W.feet,solids.length,y]);if(FLC.length>4)FLC.pop();return y;}
 function jump(k){const r=ROOMS[k];W.x=r.p[0];W.feet=r.p[1];W.z=r.p[2];W.yaw=r.yaw;W.pitch=-.04;const f=floorAt(W.x,W.z);if(f!==null)W.feet=f;try{location.hash=k;}catch(_){}place();whereAmI();}
 addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)window.__dogTrickReq=1;if(e.code==='Space'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON')a.blur();}},true);addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault();},true);
 function place(){cam.position.set(W.x,W.feet+EYE+(W.hop||0),W.z);cam.rotation.set(W.pitch,W.yaw,0);if(skyDome)skyDome.position.copy(cam.position);}
