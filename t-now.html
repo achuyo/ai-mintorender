@@ -188,7 +188,7 @@ THREE.ShaderChunk.envmap_physical_pars_fragment=THREE.ShaderChunk.envmap_physica
 const scene=new THREE.Scene();{const cv=document.createElement('canvas');cv.width=4;cv.height=512;const cx=cv.getContext('2d'),gr=cx.createLinearGradient(0,0,0,512);
   gr.addColorStop(0,'#7fa6d1');gr.addColorStop(.42,'#b9d0e6');gr.addColorStop(.5,'#eef2f1');gr.addColorStop(.56,'#dfe6e2');gr.addColorStop(1,'#cfd8d0');cx.fillStyle=gr;cx.fillRect(0,0,4,512);
   const st=new THREE.CanvasTexture(cv);st.encoding=THREE.sRGBEncoding;st.mapping=THREE.EquirectangularReflectionMapping;scene.background=st;}
-window.__SR=SR;window.__R=renderer;window.__S=scene;setTimeout(()=>{window.__rd=render;window.__C=()=>composer;window.__FR=FR;window.__ST=ST;window.__W=W;window.__fx={xtrTick,dogTick,place,whereAmI,labTick,expPhys};},0);const cam=new THREE.PerspectiveCamera(coarse?78:70,1,.15,800);cam.rotation.order='YXZ';
+window.__SR=SR;const cam=new THREE.PerspectiveCamera(coarse?78:70,1,.15,800);cam.rotation.order='YXZ';
 if(window.__DBG){window.__scene=scene;window.__SR=SR;window.__cam=cam;setTimeout(()=>{window.__W=W;window.__jump=jump;window.__floorAt=floorAt;},0);}
 // soft neutral environment for floor, quartz and glass highlights
 const pm=new THREE.PMREMGenerator(renderer);
@@ -818,7 +818,7 @@ function frostPass(){if(!FR.on){if(!FR.go)return;frostInit();}if(FR.off)return;
  const see=FR.box.distanceToPoint(cam.position)<34&&cam.position.y>-1&&cam.position.y<11&&FR.fr.intersectsBox(FR.box);FR.d.value=see?1:0;if(!see)return;
  renderer.getDrawingBufferSize(FR.sz);const k=Math.min(1,560/FR.sz.x),w=Math.round(FR.sz.x*k),h=Math.round(FR.sz.y*k);if(FR.rt.width!==w||FR.rt.height!==h)FR.rt.setSize(w,h);FR.r.value.copy(FR.sz);
  for(const o of FR.ms)o.visible=false;const t=renderer.getRenderTarget();renderer.setRenderTarget(FR.rt);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(t);for(const o of FR.ms)o.visible=true;}
-function render(now){try{stillBegin();}catch(e){console.warn('still78',e);ST.off=1;}try{frostPass();}catch(e){console.warn('frost76',e);FR.on=FR.off=1;}if(composer){expPass.uniforms.e.value=renderer.toneMappingExposure/.6;finalPass.uniforms.t.value=(now||0)%1000;composer.render();}else renderer.render(scene,cam);stillEnd();}
+function render(now){scene.updateMatrixWorld();scene.autoUpdate=false;try{stillBegin();}catch(e){console.warn('still78',e);ST.off=1;}try{frostPass();}catch(e){console.warn('frost76',e);FR.on=FR.off=1;}if(composer){expPass.uniforms.e.value=renderer.toneMappingExposure/.6;finalPass.uniforms.t.value=(now||0)%1000;composer.render();}else renderer.render(scene,cam);stillEnd();scene.autoUpdate=true;}
 // ---------- first-person movement with collisions and stairs ----------
 const EXPK=window.WALK_EXPK||0.42;
 // physical lighting: meter the light falling on nearby walls, floors and ceilings (incident metering), correcting a third of the way
