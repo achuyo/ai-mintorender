@@ -888,7 +888,7 @@ const FLC=[];function floorAt(x,z){for(const c of FLC)if(c[0]===x&&c[1]===z&&c[2
 function jump(k){const r=ROOMS[k];W.x=r.p[0];W.feet=r.p[1];W.z=r.p[2];W.yaw=r.yaw;W.pitch=-.04;const f=floorAt(W.x,W.z);if(f!==null)W.feet=f;try{location.hash=k;}catch(_){}place();whereAmI();}
 addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)window.__dogTrickReq=1;if(e.code==='Space'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON')a.blur();}},true);addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault();},true);
 function place(){cam.position.set(W.x,W.feet+EYE+(W.hop||0),W.z);cam.rotation.set(W.pitch,W.yaw,0);if(skyDome)skyDome.position.copy(cam.position);}
-function whereAmI(){const y=W.feet;let f=y<-3?'Basement':y>8?'Second floor':(W.z<0?'Outside':'Main floor');let best=null,bd=1e9;
+function whereAmI(){const y=W.feet;let f=y<-3?'Basement':y>8?'Second floor':(W.z<0||W.z>55||(W.x<10.9&&W.z>49)?'Outside':'Main floor');let best=null,bd=1e9;
   for(const[k,r]of Object.entries(ROOMS)){if(r.f!==f)continue;const d=Math.hypot(r.p[0]-W.x,r.p[2]-W.z);if(d<bd){bd=d;best=r;}}
   if(f==='Basement'){const BR=[['Guest bedroom',17,0,30,10.5],['Home gym',17,10.5,30,29.6],['Storage',10,27.2,17,29.6],['Karaoke lounge',10,20,17,27.2],['Mechanical',0,20,6,27.5],['Storage closet',6,36.35,9.8,41],['Storage room',0,41,9.8,48.2],['3-pc bath',0,27.5,6,41],['Karaoke lounge',0,0,17,20],['Hall',6,20,17,35.5]];
    const h=BR.find(r=>W.x>=r[1]&&W.x<=r[3]&&W.z>=r[2]&&W.z<=r[4]);if(h)best={n:h[0]};}
