@@ -145,7 +145,7 @@ async function lmlMake(img){ // image -> THREE texture holding linear light
 lmlInit();
 // the ensuite's many white surfaces wash its corners out: deepen the shade there a little, by position, before the light is used
 THREE.ShaderChunk.common+='\n#ifdef USE_LIGHTMAP\nvarying vec3 vEp;\n#endif\n';THREE.ShaderChunk.worldpos_vertex+='\n#ifdef USE_LIGHTMAP\nvEp = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#endif\n';
-THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('* lightMapIntensity;','* lightMapIntensity;\nif(vEp.x<14.77&&vEp.y>10.5&&vEp.y<19.64&&vEp.z>.05&&vEp.z<11.47){float eL=max(dot(lightMapIrradiance,vec3(.2126,.7152,.0722))/2.47,.02);lightMapIrradiance*=eL<1.?pow(eL,.34):pow(eL,-.10);}');
+THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('* lightMapIntensity;','* lightMapIntensity;\nif(vEp.x>6.87&&vEp.x<8.53&&vEp.z>29.47&&vEp.z<31.03&&vEp.y>13.84&&vEp.y<14.05)discard;\nif(vEp.x<14.77&&vEp.y>10.5&&vEp.y<19.64&&vEp.z>.05&&vEp.z<11.47){float eL=max(dot(lightMapIrradiance,vec3(.2126,.7152,.0722))/2.47,.02);lightMapIrradiance*=eL<1.?pow(eL,.34):pow(eL,-.10);}');
 if(!THREE.ShaderChunk.lights_fragment_maps.includes('lightMapTexelToLinear( lightMapTexel ).rgb'))console.warn('lightmap decode missing');
 if(!LML.on)THREE.ShaderChunk.lights_fragment_maps=THREE.ShaderChunk.lights_fragment_maps.replace('lightMapTexelToLinear( lightMapTexel ).rgb','( vec3( lightMapTexel.g, max( 0.0, 1.0 - lightMapTexel.g - lightMapTexel.b ), lightMapTexel.b ) * ( 3.0 * pow4lm( lightMapTexel.r ) ) )');
 THREE.ShaderChunk.common+='\nfloat pow4lm( const in float x ) { float y = x * x; return y * y; }\n';
@@ -757,7 +757,18 @@ async function boot(){
       if(n==='brick'||n==='ashlar'){m.userData.nm=n==='brick'?'brick':'stack';}else if(n==='drive')m.userData.nm='c_3a3b3d';
       outdoor.push([m,m.color.clone(),'c']);const o=new T.Mesh(g,m);o.name='fac_'+n;o.matrixAutoUpdate=false;scene.add(o);if(/^(ashlar|brick|precast|conc|drive|walk|memb)$/.test(n))solids.push(o);}
     window.WALK_FAC=null;}
-}catch(e){console.warn('front',e);}try{detail72();}catch(e){console.warn('detail72',e);}
+}catch(e){console.warn('front',e);}try{
+  // laundry: front-load pair, sink bowl, faucet and cabinet doors, in the same boxes as before
+  if(window.WALK_LAU){const F=window.WALK_LAU,T=THREE,bin=atob(F.d),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);const buf=u8.buffer;let q=0;
+    root.traverse(o=>{if(o.isMesh&&/^S__(244[4-9]|245[0-4]|2456|246[2-6])$/.test(o.name||''))o.visible=false;else if(o.isMesh&&o.parent&&/^S__(244[4-9]|245[0-4]|2456|246[2-6])$/.test(o.parent.name||''))o.visible=false;});
+    const S=(c,r,m)=>({color:Array.isArray(c)?new T.Color(...c):new T.Color(c,c,c),roughness:r,metalness:m||0}),D={enamel:S([.888,.888,.875],.26),gap:S(.012,.8),ring:S([.46,.46,.47],.36,.8),chrome:S(.62,.16,1),doorglass:S([.010,.011,.013],.05),rubber:S(.10,.7),drum:S(.50,.34,.55),knob:S([.52,.52,.53],.3,.85),mark:S(.02,.6),tick:S(.30,.7),screen:S([.007,.007,.008],.07),tick2:S(.42,.6),cab:S([.9216,.9047,.8714],.42),sink:S([.030,.029,.028],.42,.1),steel:S(.55,.25,1),seam:S([.86,.84,.81],.7),stone:S([.905,.888,.855],.2),faucet:S([.013,.0123,.0116],.36,.35)};
+    const one=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);one.needsUpdate=true;const L=window.__lau=[];
+    for(const [n,k,t] of F.m){const P=new Float32Array(k*3),E=new Float32Array(k*3),N=new Float32Array(k*3),p=new Uint16Array(buf,q,k*3);q+=k*6;const e=new Uint16Array(buf,q,k*3);q+=k*6;const I=new Uint16Array(buf.slice(q,q+t*6));q+=t*6;const nn=new Int8Array(buf,q,k*3);q+=k*3+(k*3)%2;
+      for(let i=0;i<k*3;i++){P[i]=F.lo[i%3]+F.sz[i%3]*p[i]/65535;const s=e[i]/65535;E[i]=s*s*12;N[i]=nn[i]/127;}
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('aE',new T.BufferAttribute(E,3));g.setAttribute('uv2',new T.BufferAttribute(new Float32Array(k*2),2));g.setIndex(new T.BufferAttribute(I,1));
+      const m=new T.MeshStandardMaterial(D[n]);m.name='lau_'+n;m.lightMap=one;if(n==='doorglass'){m.transparent=true;m.opacity=.80;}if(/drum|rubber|sink/.test(n))m.side=T.DoubleSide;m.userData.lau=1;const o=new T.Mesh(g,m);o.name='lau_'+n;o.matrixAutoUpdate=false;scene.add(o);L.push(m);}
+    window.WALK_LAU=null;}
+}catch(e){console.warn('laundry',e);}try{detail72();}catch(e){console.warn('detail72',e);}
   // fewer draw calls: merge every static mesh that shares a material into one; the originals stay behind (unrendered) for collisions
   try{const byMat=new Map(),drop=[];root.updateMatrixWorld(true);
     root.traverse(o=>{if(!o.isMesh||!o.visible||Array.isArray(o.material))return;const k=o.material.uuid;if(!byMat.has(k))byMat.set(k,[]);byMat.get(k).push(o);});
@@ -788,6 +799,9 @@ async function boot(){
     const v3=new THREE.Vector3();
     scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial&&!o.material.lightMap&&o.material.envMap===env){o.geometry.computeBoundingBox();o.geometry.boundingBox.getCenter(v3).applyMatrix4(o.matrixWorld);
       if(v3.x>-1&&v3.x<31&&v3.z>-1&&v3.z<58){const q=near(v3);if(q){o.material=o.material.clone();o.material.envMap=q.env;}}}});
+    {const q=PR.find(q=>q.k==='laundry'&&q.env)||near(new THREE.Vector3(5,12,33));if(window.__lau&&q)for(const m of window.__lau){m.envMap=q.env;m.envMapIntensity=1;m.defines=Object.assign({},m.defines,{BOXPROJ:'',SPECOCC:(1/(med('S')*Math.PI*.55)).toFixed(3)});if(q.cube&&m.roughness<.45)m.defines.BPCUBE=CUB+'.0';
+      m.onBeforeCompile=sh=>{sh.uniforms.bpMin={value:q.min};sh.uniforms.bpMax={value:q.max};sh.uniforms.bpPos={value:q.p};if(q.cube)sh.uniforms.bpCube={value:q.cube};sh.vertexShader='attribute vec3 aE;varying vec3 vE;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=aE;');sh.fragmentShader='varying vec3 vE;\n'+sh.fragmentShader.replace('#include <lights_fragment_maps>',THREE.ShaderChunk.lights_fragment_maps.replace('* lightMapIntensity;','* lightMapIntensity;\nlightMapIrradiance=vE;'));};
+      m.customProgramCacheKey=()=>'lau'+(m.defines.BPCUBE||'');m.needsUpdate=true;}}
     lmMats.forEach(([g,m])=>{if(g==='X'&&!m.envMap){m.envMap=env;m.envMapIntensity=.6;m.needsUpdate=true;}});}
   {const em=new THREE.MeshBasicMaterial({color:new THREE.Color(5.2,4.7,4.0)});scene.traverse(o=>{if(o.isMesh&&/^N__van/.test(o.name)){o.material=em;}});}
   if(!SMALL&&!LITE){const MV=[[/^(oakF|oak|woak)$/,.085,.03],[/^(walnut|tx_walnut|clad)$/,.12,.03],[/^(brick|tx_brick)$/,.16,.06],[/^(tx_grass|c_9da58e)$/,.30,.22],[/^(stack|tx_stack|stoneG|shingle)$/,.14,.04],[/^(conc|c_3a3b3d|tx_paver)$/,.14,.03],[/^(tx_gravel|tx_river|tx_mulch)$/,.16,.05]],sn=new Set();
