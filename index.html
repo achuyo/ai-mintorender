@@ -814,10 +814,10 @@ async function boot(){
     }
 {const T=THREE,g=new T.BufferGeometry(),P=[],E=[],a=[29.662,16.055],b=[29.605,16.112];for(let i=0;i<=8;i++){const y=.42+(9.5-.42)*i/8,k=1-.10*Math.abs(i/8-.55);P.push(a[0],y,a[1],b[0],y,b[1]);for(let j=0;j<2;j++)E.push(.62*k,.555*k,.47*k);}const I=[];for(let i=0;i<8;i++){const q=i*2;I.push(q,q+1,q+3,q,q+3,q+2);}g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(Array(18).fill([-.707,0,-.707]).flat(),3));g.setAttribute('aE',new T.Float32BufferAttribute(E,3));g.setAttribute('uv2',new T.Float32BufferAttribute(new Float32Array(36),2));g.setIndex(I);const one=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);one.needsUpdate=true;const m=new T.MeshStandardMaterial({color:new T.Color(.80,.76,.68),roughness:.9,side:T.DoubleSide});m.name='lau_bead';m.lightMap=one;m.userData.at=new T.Vector3(24,5,10);m.userData.nf=[.44,.42,.39];(window.__lau=window.__lau||[]).push(m);const o=new T.Mesh(g,m);o.matrixAutoUpdate=false;o.name='bead';scene.add(o);}
 }catch(e){console.warn('vacuum',e);}try{if(renderer.capabilities.isWebGL2)softInit(root);}catch(e){console.warn('soft',e);}try{detail72();}catch(e){console.warn('detail72',e);}
-  try{doorFind(root);}catch(e){console.warn('doors',e);}
+  try{doorFind(root);}catch(e){console.warn('doors',e);}try{curtFind(root);}catch(e){console.warn('curtains',e);}
   // fewer draw calls: merge every static mesh that shares a material into one; the originals stay behind (unrendered) for collisions
   try{const byMat=new Map(),drop=[];root.updateMatrixWorld(true);
-    root.traverse(o=>{if(!o.isMesh||!o.visible||o.userData.dl||Array.isArray(o.material))return;const k=o.material.uuid;if(!byMat.has(k))byMat.set(k,[]);byMat.get(k).push(o);});
+    root.traverse(o=>{if(!o.isMesh||!o.visible||o.userData.dl||o.userData.cu||Array.isArray(o.material))return;const k=o.material.uuid;if(!byMat.has(k))byMat.set(k,[]);byMat.get(k).push(o);});
     for(const [k,list] of byMat){if(list.length<2)continue;const sig=o=>Object.keys(o.geometry.attributes).sort().join();const groups={};
       list.forEach(o=>{(groups[sig(o)]=groups[sig(o)]||[]).push(o);});
       for(const arr of Object.values(groups)){if(arr.length<2)continue;
@@ -826,7 +826,7 @@ async function boot(){
         const mm=new THREE.Mesh(mg,arr[0].material);mm.matrixAutoUpdate=false;scene.add(mm);arr.forEach(o=>{o.visible=false;drop.push(o);});}}
     // hidden originals are still raycast: Raycaster ignores visibility
   }catch(e){console.warn('merge skipped',e);}
-  try{doorHang();}catch(e){console.warn('door hang',e);}
+  try{doorHang();}catch(e){console.warn('door hang',e);}try{curtHang();}catch(e){console.warn('curtain hang',e);}
   // hand every picture the page drew itself to the graphics card before waiting for downloads
   {const done=new Set();scene.traverse(o=>{for(const m of [].concat(o.material||[]))for(const k of ['map','alphaMap','emissiveMap'])if(m[k]&&m[k].isCanvasTexture&&!done.has(m[k])){done.add(m[k]);try{renderer.initTexture(m[k]);}catch(e){console.warn('early upload',e);}}});}
   window.__txq=TXQ;window.__txok=await txWait(60000);
@@ -1696,8 +1696,8 @@ document.body.appendChild(labLegend);
 {const hud=document.createElement('div');hud.id='lefthud';hud.style.cssText='position:fixed;left:max(14px,env(safe-area-inset-left,0px));top:calc(70px + env(safe-area-inset-top,0px));z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;gap:6px';document.body.appendChild(hud);
  labLegend.style.position='static';hud.appendChild(labLegend);
  if(!coarse){const k=document.createElement('div');k.id='keys';k.style.cssText='background:rgba(20,18,16,.62);color:#fff;font:500 11.5px/1.2 system-ui,sans-serif;padding:8px 11px;border-radius:10px';
-  k.innerHTML='<style>#keys table{border-collapse:collapse}#keys td{padding:2.5px 0;vertical-align:middle}#keys td:first-child{padding-right:10px;white-space:nowrap}#keys kbd{display:inline-block;min-width:16px;text-align:center;font:600 10.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:0 4px}@media (max-width:760px),(max-height:560px){#keys{display:none}}</style><table>'+[['<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>','Walk'],['Drag','Look around'],['<kbd>Shift</kbd>','Walk faster'],['<kbd>Space</kbd>','Jump'],['<kbd>F</kbd> or click','Open or close a door'],['<kbd>M</kbd>','Measure'],['<kbd>N</kbd>','Evening'],['<kbd>L</kbd>','Labels'],['<kbd>E</kbd>','Wi-Fi markers'],['<kbd>T</kbd>','Dog trick'],['<kbd>H</kbd>','Hide this list']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>';hud.appendChild(k);help.style.display='none';}
- else help.textContent='Drag to look · Use the pad to walk · Tap a door to open it';}
+  k.innerHTML='<style>#keys table{border-collapse:collapse}#keys td{padding:2.5px 0;vertical-align:middle}#keys td:first-child{padding-right:10px;white-space:nowrap}#keys kbd{display:inline-block;min-width:16px;text-align:center;font:600 10.5px/1.45 ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:0 4px}@media (max-width:760px),(max-height:560px){#keys{display:none}}</style><table>'+[['<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>','Walk'],['Drag','Look around'],['<kbd>Shift</kbd>','Walk faster'],['<kbd>Space</kbd>','Jump'],['<kbd>F</kbd> or click','Open or close a door or curtains'],['<kbd>M</kbd>','Measure'],['<kbd>N</kbd>','Evening'],['<kbd>L</kbd>','Labels'],['<kbd>E</kbd>','Wi-Fi markers'],['<kbd>T</kbd>','Dog trick'],['<kbd>H</kbd>','Hide this list']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')+'</table>';hud.appendChild(k);help.style.display='none';}
+ else help.textContent='Drag to look · Use the pad to walk · Tap a door or curtain';}
 function labToggle(){LAB.on=!LAB.on;if(LAB.grp)LAB.grp.visible=LAB.on;labLegend.hidden=!LAB.on;const b=document.getElementById('labchip');if(b)b.textContent='Yours vs Minto: '+(LAB.on?'on':'off');}
 addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat)labToggle();});
 {const b=document.createElement('button');b.className='chip';b.id='labchip';b.textContent='Yours vs Minto: on';b.onclick=labToggle;document.getElementById('chips').appendChild(b);}
@@ -1769,7 +1769,7 @@ function doorNear(){let b=null,bd=7.5;for(const d of DR.list){if(Math.abs(W.feet
 const CUL={S:null,B:null,s:1,b:1};
 function cullInit(){CUL.S=[];CUL.B=[];const skip=new Set(refl);refl.forEach(r=>skip.add(r.userData.fb));scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||skip.has(o)||o.userData.dl||!o.geometry.attributes.position)return;for(let q=o.parent;q;q=q.parent)if(q===DOG.o||q===DOG.grp)return;
     const b=boxOf(o);if(b.isEmpty()||b.min.x<-1.6||b.max.x>32.8||b.min.z<-2.6||b.max.z>58)return;if(b.min.y>10.3)CUL.S.push(o);else if(b.max.y<-.55)CUL.B.push(o);});
-  for(const d of DR.list){if(d.y>10.3)CUL.S.push(...d.parts);else if(d.y<-3)CUL.B.push(...d.parts);}window.__cul=[CUL.S.length,CUL.B.length];}
+  for(const d of DR.list){if(d.y>10.3)CUL.S.push(...d.parts);else if(d.y<-3)CUL.B.push(...d.parts);}for(const c of CU)if(c.y>10.3)for(const p of c.p)for(const q of p.g)CUL.S.push(...q.ms);window.__cul=[CUL.S.length,CUL.B.length];}
 function cullTick(){if(!CUL.S)return;const f=W.feet,rear=f>-2&&f<8&&W.x>.2&&W.x<31&&W.z>.3&&W.z<15.5&&!NIGHT.busy,s=!(rear||(f<-7&&!NIGHT.busy)),b=!(rear||(f>9&&!NIGHT.busy));
   if(s!==!!CUL.s){CUL.s=s;for(const o of CUL.S)o.layers.mask=s?1:0;}if(b!==!!CUL.b){CUL.b=b;for(const o of CUL.B)o.layers.mask=b?1:0;}}
 // the frosted den doors redraw the house behind them; only do that when a pane is really in sight
@@ -1800,12 +1800,34 @@ function msDraw(){const off=!MS.on||!MS.a;MS.svg.style.display=off?'none':'block
 // a press that does not drag is a click: measure, or work the door under it
 {let dn=null;stage.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};});
  stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')MS.m=[e.clientX,e.clientY];});
- stage.addEventListener('pointerup',e=>{if(!dn||dn.id!==e.pointerId)return;const q=dn;dn=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>6||performance.now()-q.t>450||e.button>0)return;if(MS.on){msClick(e.clientX,e.clientY);return;}const h=pickAt(e.clientX,e.clientY,18);if(h&&h.object.userData.dl)doorSet(h.object.userData.dl);});}
+ stage.addEventListener('pointerup',e=>{if(!dn||dn.id!==e.pointerId)return;const q=dn;dn=null;if(Math.hypot(e.clientX-q.x,e.clientY-q.y)>6||performance.now()-q.t>450||e.button>0)return;if(MS.on){msClick(e.clientX,e.clientY);return;}const h=pickAt(e.clientX,e.clientY,18);if(h&&h.object.userData.dl)doorSet(h.object.userData.dl);else if(h&&h.object.userData.cu)curtSet(h.object.userData.cu);});}
 const typing=()=>document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName);
-addEventListener('keydown',e=>{if(e.repeat||typing()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='KeyM')msToggle();else if(e.code==='KeyF'){const d=doorNear();if(d)doorSet(d);}else if(e.code==='Escape'&&MS.on){if(MS.a&&!MS.b){MS.a=null;msHint();}else msToggle(false);}else if(e.code==='KeyH'){const k=document.getElementById('keys');if(k)k.hidden=!k.hidden;}});
+addEventListener('keydown',e=>{if(e.repeat||typing()||e.ctrlKey||e.metaKey||e.altKey)return;if(e.code==='KeyM')msToggle();else if(e.code==='KeyF'){handDo(handNear());}else if(e.code==='Escape'&&MS.on){if(MS.a&&!MS.b){MS.a=null;msHint();}else msToggle(false);}else if(e.code==='KeyH'){const k=document.getElementById('keys');if(k)k.hidden=!k.hidden;}});
 {const b=document.createElement('button');b.className='chip';b.id='measchip';b.textContent='Measure: off';b.onclick=()=>{msToggle();b.blur();};const c=document.getElementById('chips');c.insertBefore(b,c.firstChild);}
-function toolsTick(dt){if(!CUL.S&&solids.length&&!document.getElementById('load'))cullInit();doorTick(dt);cullTick();}
+function toolsTick(dt){if(!CUL.S&&solids.length&&!document.getElementById('load'))cullInit();doorTick(dt);curtTick(dt);cullTick();}
 window.__tools=()=>({doors:DR.list.length,cul:window.__cul,ms:MS.len,d:DR.list.map(d=>[d.n,Math.round(d.a),+d.h.x.toFixed(2),+d.h.z.toFixed(2)])});window.__door=(n,on)=>{for(const d of DR.list)if(!n||d.n===n){d.to=on?d.open:0;}};window.__jumpdoors=()=>{for(const d of DR.list)d.a=d.to+.1;};window.__ovl=()=>MS.t.textContent+'|'+MS.t.style.transform+'|'+MS.svg.style.display;window.__ms=(x,y)=>{if(!MS.on)msToggle(true);msClick(x,y);return MS.len;};
+// ---------- curtains: both panels of a window draw together along their rod. Click them or press F ----------
+const CU=[];
+function curtFind(root){const at={};root.traverse(o=>{if(!o.isMesh)return;const n=/^[GSB]__/.test(o.name)?o.name:(o.parent&&o.parent.name)||'',m=/^[GS]__(drape|rod)(\d+)$/.exec(n);if(m)(at[m[2]]=at[m[2]]||{k:m[1],o:[]}).o.push(o);});
+  for(const [rod,ps] of [[43,[41,42]],[46,[45]],[48,[47]],[51,[49,50]],[54,[52,53]],[57,[55,56]],[60,[58,59]]]){const r=at[rod];if(!r)continue;const box=l=>{const b=new THREE.Box3();l.forEach(o=>{o.updateWorldMatrix(true,false);b.union(boxOf(o));});return b;};
+    const R=box(r.o),ax=R.max.x-R.min.x>R.max.z-R.min.z?'x':'z',c={ax,a:0,to:0,lo:R.min[ax],hi:R.max[ax],off:ax==='x'?R.min.z:R.min.x,y:0,p:[]},mid=(c.lo+c.hi)/2;
+    for(const q of ps){const e=at[q];if(!e)continue;const b=box(e.o),left=(b.min[ax]+b.max[ax])/2<mid,edge=left?b.min[ax]:b.max[ax],w=b.max[ax]-b.min[ax],L=ps.length>1?Math.abs(mid-edge)+.02:(left?c.hi-.1-edge:edge-c.lo-.1),n=Math.max(1,Math.round(L/(w*1.5)));c.y=b.min.y;e.o.forEach(o=>{o.userData.cu=c;});c.p.push({o:e.o,edge,d:left?1:-1,w,n,S:L/(n*w)*(n>1?1.16:1),L,g:[]});}
+    CU.push(c);}}
+// drawn panels take the light of the window's brighter side, so the two halves meet without a step
+function curtGeo(c,o){const l=c.p[0].o[0].geometry,g=o.geometry;if(c.ax!=='x'||c.y>5||l===g||!l.attributes.uv2||!g.attributes.uv2||l.attributes.position.count!==g.attributes.position.count)return g;const k=g.clone();k.setAttribute('uv2',l.attributes.uv2);return k;}
+function curtHang(){for(const c of CU)for(const p of c.p)for(let i=0;i<p.n;i++){const h=new THREE.Object3D();h.position[c.ax]=p.edge;h.name='curtain';scene.add(h);h.updateMatrixWorld(true);const ms=[];
+      for(const o of p.o){let m=o;if(i){m=new THREE.Mesh(curtGeo(c,o),o.material);m.name=o.name+"_"+i;m.userData.cu=c;m.renderOrder=o.renderOrder;solids.push(m);h.add(m);m.matrixAutoUpdate=true;m.position.copy(o.position);m.quaternion.copy(o.quaternion);m.scale.copy(o.scale);}else{o.updateWorldMatrix(true,false);h.attach(o);o.matrixAutoUpdate=true;}m.visible=!i;doors.add(m);ms.push(m);}
+      p.g.push({h,ms});h.updateMatrixWorld(true);}}
+function curtSet(c,on){c.to=on===undefined?(c.to?0:1):on?1:0;}
+function curtTick(dt){let mv=0;for(const c of CU){if(c.a===c.to)continue;const st=dt/1.5;c.a=c.a<c.to?Math.min(c.to,c.a+st):Math.max(c.to,c.a-st);const e=c.a*c.a*(3-2*c.a);mv=1;
+    for(const p of c.p)p.g.forEach((q,i)=>{const s=1+(p.S-1)*e;q.h.scale[c.ax]=s;q.h.position[c.ax]=p.edge+p.d*i*e*(p.L-p.w*p.S)/Math.max(1,p.n-1);q.h.updateMatrixWorld(true);for(const m of q.ms){if(i)m.visible=c.a>0;const k=solids.indexOf(m);if(k>=0&&k<SBX.length)SBX[k]=boxOf(m);}});}
+  if(mv)ST.n=0;}
+// what F works: the nearest door or window curtain, whatever you face first
+function handNear(){let b=doorNear(),bd=7.5;const Q=(x,z)=>{const L=Math.hypot(x-W.x,z-W.z),f=((x-W.x)*-Math.sin(W.yaw)+(z-W.z)*-Math.cos(W.yaw))/(L||1);return L*(f>.2?1:1.7);};if(b)bd=Q(b.h.x+b.c.x*b.w/2,b.h.z+b.c.z*b.w/2);let c0=null;
+  for(const c of CU){if(Math.abs(W.feet-c.y)>3)continue;const m=(c.lo+c.hi)/2,q=c.ax==='x'?Q(Math.max(c.lo+1,Math.min(c.hi-1,W.x*.5+m*.5)),c.off):Q(c.off,Math.max(c.lo+1,Math.min(c.hi-1,W.z*.5+m*.5)));if(q<Math.min(bd,11)||(!b&&q<11&&(!c0||q<bd))){bd=q;c0=c;}}
+  return c0||b;}
+function handDo(d){if(!d)return;if(d.p&&d.ax)curtSet(d);else doorSet(d);}
+window.__curt=(i,on)=>{CU.forEach((c,k)=>{if(i===null||k===i){c.to=on?1:0;c.a=on?.999:.001;}});return CU.length;};
 function loop(now){requestAnimationFrame(loop);labTick();const dt=Math.min(.05,W.last?(now-W.last)/1000:0);W.last=now;
   const K=W.keys;let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+(-W.joy.y),s=(K.KeyD?1:0)-(K.KeyA?1:0)+W.joy.x;
   W.yv=(W.yv||0)+(((K.ArrowLeft?1:0)-(K.ArrowRight?1:0))*1.9-(W.yv||0))*(1-Math.exp(-dt*11));W.yaw+=W.yv*dt;
