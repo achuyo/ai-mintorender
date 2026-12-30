@@ -1823,7 +1823,7 @@ function curtTick(dt){let mv=0;for(const c of CU){if(c.a===c.to)continue;const s
     for(const p of c.p)p.g.forEach((q,i)=>{const s=1+(p.S-1)*e;q.h.scale[c.ax]=s;q.h.position[c.ax]=p.edge+p.d*i*e*(p.L-p.w*p.S)/Math.max(1,p.n-1);q.h.updateMatrixWorld(true);for(const m of q.ms){if(i)m.visible=c.a>0;const k=solids.indexOf(m);if(k>=0&&k<SBX.length)SBX[k]=boxOf(m);}});}
   if(mv)ST.n=0;}
 // what F works: the nearest door or window curtain, whatever you face first
-function handNear(){let b=doorNear(),bd=7.5;const Q=(x,z)=>{const L=Math.hypot(x-W.x,z-W.z),f=((x-W.x)*-Math.sin(W.yaw)+(z-W.z)*-Math.cos(W.yaw))/(L||1);return L*(f>.2?1:1.7);};if(b)bd=Q(b.h.x+b.c.x*b.w/2,b.h.z+b.c.z*b.w/2);let c0=null;
+function handNear(){let b=doorNear(),bd=7.5;const Q=(x,z)=>{const L=Math.hypot(x-W.x,z-W.z),f=((x-W.x)*-Math.sin(W.yaw)+(z-W.z)*-Math.cos(W.yaw))/(L||1);return L*(f>.2?1:1.7)*(f<-.1&&L>3?9:1);};if(b)bd=Q(b.h.x+b.c.x*b.w/2,b.h.z+b.c.z*b.w/2);let c0=null;
   for(const c of CU){if(Math.abs(W.feet-c.y)>3)continue;const m=(c.lo+c.hi)/2,q=c.ax==='x'?Q(Math.max(c.lo+1,Math.min(c.hi-1,W.x*.5+m*.5)),c.off):Q(c.off,Math.max(c.lo+1,Math.min(c.hi-1,W.z*.5+m*.5)));if(q<Math.min(bd,11)||(!b&&q<11&&(!c0||q<bd))){bd=q;c0=c;}}
   return c0||b;}
 function handDo(d){if(!d)return;if(d.p&&d.ax)curtSet(d);else doorSet(d);}
