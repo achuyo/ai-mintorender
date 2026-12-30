@@ -1828,7 +1828,12 @@ function handNear(){let b=doorNear(),bd=7.5;const Q=(x,z)=>{const L=Math.hypot(x
   return c0||b;}
 function handDo(d){if(!d)return;if(d.p&&d.ax)curtSet(d);else doorSet(d);}
 window.__curt=(i,on)=>{CU.forEach((c,k)=>{if(i===null||k===i){c.to=on?1:0;c.a=on?.999:.001;}});return CU.length;};
-function loop(now){requestAnimationFrame(loop);labTick();const dt=Math.min(.05,W.last?(now-W.last)/1000:0);W.last=now;
+// ---------- bike ride: its own light street scene, fetched the first time it is asked for ----------
+const RIDE={r:null,b:null,w:0};
+function rideGo(){if(RIDE.w)return;if(MS.on)msToggle(false);const go=()=>{RIDE.b.textContent='Bike ride';RIDE.w=0;RIDE.r.start();};if(RIDE.r)return go();RIDE.w=1;RIDE.b.textContent='Bike ride: loading';const s=document.createElement('script');s.src='ride.js';
+  s.onload=()=>setTimeout(()=>{try{RIDE.r=window.WALK_RIDE({THREE,renderer,stage,coarse,back:()=>{W.keys={};resize();W.last=0;ST.n=0;}});if(window.__DBG)window.__ride=RIDE.r;go();}catch(e){console.warn('ride',e);RIDE.w=0;RIDE.b.textContent='Bike ride';}},30);s.onerror=()=>{RIDE.w=0;RIDE.b.textContent='Bike ride: tap to retry';};document.head.appendChild(s);}
+{const b=RIDE.b=document.createElement('button');b.className='chip';b.id='ridechip';b.textContent='Bike ride';b.onclick=()=>{rideGo();b.blur();};const c=document.getElementById('chips');c.insertBefore(b,c.firstChild);}
+function loop(now){requestAnimationFrame(loop);if(RIDE.r&&RIDE.r.on){RIDE.r.frame(now);W.last=now;return;}labTick();const dt=Math.min(.05,W.last?(now-W.last)/1000:0);W.last=now;
   const K=W.keys;let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+(-W.joy.y),s=(K.KeyD?1:0)-(K.KeyA?1:0)+W.joy.x;
   W.yv=(W.yv||0)+(((K.ArrowLeft?1:0)-(K.ArrowRight?1:0))*1.9-(W.yv||0))*(1-Math.exp(-dt*11));W.yaw+=W.yv*dt;
     if(W.dy||W.dp){const e=1-Math.exp(-dt*24);W.yaw+=(W.dy||0)*e;W.pitch=Math.max(-1.3,Math.min(1.3,W.pitch+(W.dp||0)*e));W.dy=(W.dy||0)*(1-e);W.dp=(W.dp||0)*(1-e);if(Math.abs(W.dy)+Math.abs(W.dp)<1e-5)W.dy=W.dp=0;}
