@@ -1830,7 +1830,7 @@ function handDo(d){if(!d)return;if(d.p&&d.ax)curtSet(d);else doorSet(d);}
 window.__curt=(i,on)=>{CU.forEach((c,k)=>{if(i===null||k===i){c.to=on?1:0;c.a=on?.999:.001;}});return CU.length;};
 // ---------- bike ride: its own light street scene, fetched the first time it is asked for ----------
 const RIDE={r:null,b:null,w:0};
-function rideGo(){if(RIDE.w)return;if(MS.on)msToggle(false);const go=()=>{RIDE.b.textContent='Bike ride';RIDE.w=0;RIDE.r.start();};if(RIDE.r)return go();RIDE.w=1;RIDE.b.textContent='Bike ride: loading';const s=document.createElement('script');s.src='ride.js?v=697f9754';
+function rideGo(){if(RIDE.w)return;if(MS.on)msToggle(false);const go=()=>{RIDE.b.textContent='Bike ride';RIDE.w=0;RIDE.r.start();};if(RIDE.r)return go();RIDE.w=1;RIDE.b.textContent='Bike ride: loading';const s=document.createElement('script');s.src='ride.js?v=09e74922';
   s.onload=()=>setTimeout(()=>{try{RIDE.r=window.WALK_RIDE({THREE,renderer,stage,coarse,back:()=>{W.keys={};resize();W.last=0;ST.n=0;}});if(window.__DBG)window.__ride=RIDE.r;go();}catch(e){console.warn('ride',e);RIDE.w=0;RIDE.b.textContent='Bike ride';}},30);s.onerror=()=>{RIDE.w=0;RIDE.b.textContent='Bike ride: tap to retry';};document.head.appendChild(s);}
 {const b=RIDE.b=document.createElement('button');b.className='chip';b.id='ridechip';b.textContent='Bike ride';b.onclick=()=>{rideGo();b.blur();};const c=document.getElementById('chips');c.insertBefore(b,c.firstChild);}
 function loop(now){requestAnimationFrame(loop);if(RIDE.r&&RIDE.r.on){RIDE.r.frame(now);W.last=now;return;}labTick();const dt=Math.min(.05,W.last?(now-W.last)/1000:0);W.last=now;
