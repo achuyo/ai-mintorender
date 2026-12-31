@@ -1830,7 +1830,7 @@ function handDo(d){if(!d)return;if(d.p&&d.ax)curtSet(d);else doorSet(d);}
 window.__curt=(i,on)=>{CU.forEach((c,k)=>{if(i===null||k===i){c.to=on?1:0;c.a=on?.999:.001;}});return CU.length;};
 // ---------- bike ride: its own light street scene, fetched the first time it is asked for. The bike parked out front starts it ----------
 const RIDE={r:null,b:null,w:0,ld:null,at:[17.2,0,71.8]};
-function rideLoad(){if(!RIDE.ld)RIDE.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='ride.js?v=3d01a874';s.onload=ok;s.onerror=()=>{RIDE.ld=null;no();};document.head.appendChild(s);});return RIDE.ld;}
+function rideLoad(){if(!RIDE.ld)RIDE.ld=new Promise((ok,no)=>{const s=document.createElement('script');s.src='ride.js?v=22680dc3';s.onload=ok;s.onerror=()=>{RIDE.ld=null;no();};document.head.appendChild(s);});return RIDE.ld;}
 function rideGo(){if(RIDE.w)return;if(MS.on)msToggle(false);RIDE.w=1;const p=RIDE.pill,say=t=>{if(p)p.firstChild.textContent=t;};say('Getting ready');rideLoad().then(()=>new Promise(r=>setTimeout(r,40))).then(()=>{if(!RIDE.r)RIDE.r=window.WALK_RIDE({THREE,renderer,stage,coarse,back:()=>{W.keys={};resize();W.last=0;ST.n=0;}});if(window.__DBG)window.__ride=RIDE.r;RIDE.w=0;say('Get on the bike');RIDE.r.start();}).catch(e=>{console.warn('ride',e);RIDE.w=0;say('Try again');});}
 function bikeGo(){if(MS.on)msToggle(false);jump('front');W.x=17.2;W.z=83.4;W.yaw=0;W.pitch=-.24;W.dy=W.dp=W.vx=W.vz=0;const f=floorAt(W.x,W.z);if(f!==null)W.feet=f;place();whereAmI();}
 function bikePark(){const T=THREE,S=V72.sun,[bx,,bz]=RIDE.at,o=W.feet;W.feet=.2;const gy=floorAt(bx,bz);W.feet=o;const Y=gy===null?-.6:gy,L=[],V=(x,y,z)=>new T.Vector3(x,y,z);
