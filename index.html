@@ -930,7 +930,10 @@ function frostPass(){if(!FR.on){if(!FR.go)return;frostInit();}if(FR.off)return;
  cam.updateMatrixWorld();FR.fr.setFromProjectionMatrix(FR.mx.multiplyMatrices(cam.projectionMatrix,FR.mx.copy(cam.matrixWorld).invert()));
  const see=FR.box.distanceToPoint(cam.position)<34&&cam.position.y>-1&&cam.position.y<11&&FR.fr.intersectsBox(FR.box)&&frostSeen();FR.d.value=see?1:0;if(!see)return;
  renderer.getDrawingBufferSize(FR.sz);const k=Math.min(1,560/FR.sz.x),w=Math.round(FR.sz.x*k),h=Math.round(FR.sz.y*k);if(FR.rt.width!==w||FR.rt.height!==h)FR.rt.setSize(w,h);FR.r.value.copy(FR.sz);
- for(const o of FR.ms)o.visible=false;const t=renderer.getRenderTarget();renderer.setRenderTarget(FR.rt);renderer.clear();renderer.render(scene,cam);renderer.setRenderTarget(t);for(const o of FR.ms)o.visible=true;}
+ for(const o of FR.ms)o.visible=false;const t=renderer.getRenderTarget(),mi=refl.filter(r=>r.visible);for(const r of mi)r.visible=false;const q=frostRect(w,h);renderer.setRenderTarget(FR.rt);renderer.clear();renderer.render(scene,q||cam);renderer.setRenderTarget(t);for(const o of FR.ms)o.visible=true;for(const r of mi)r.visible=true;}
+function frostRect(w,h){const V=FR.v4||(FR.v4=new THREE.Vector4()),vp=FR.rt.viewport,sc=FR.rt.scissor;vp.set(0,0,w,h);sc.set(0,0,w,h);let x0=1,x1=-1,y0=1,y1=-1;const M=FR.m4||(FR.m4=new THREE.Matrix4());M.multiplyMatrices(cam.projectionMatrix,FR.mx.copy(cam.matrixWorld).invert());for(const o of FR.ms){const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;let c=0,a0=9,a1=-9,b0=9,b1=-9;for(let i=0;i<8;i++){V.set(i&1?b.max.x:b.min.x,i&2?b.max.y:b.min.y,i&4?b.max.z:b.min.z,1).applyMatrix4(o.matrixWorld).applyMatrix4(M);if(V.w<.1)return null;const x=V.x/V.w,y=V.y/V.w;a0=Math.min(a0,x);a1=Math.max(a1,x);b0=Math.min(b0,y);b1=Math.max(b1,y);}if(a1<-1||a0>1||b1<-1||b0>1)continue;x0=Math.min(x0,a0);x1=Math.max(x1,a1);y0=Math.min(y0,b0);y1=Math.max(y1,b1);}
+ if(x1<=x0||y1<=y0||window.__fqoff)return null;const px=v=>(v+1)/2;let X0=Math.max(0,Math.floor((px(x0)-.07)*w)),X1=Math.min(w,Math.ceil((px(x1)+.07)*w)),Y0=Math.max(0,Math.floor((px(y0)-.07)*h)),Y1=Math.min(h,Math.ceil((px(y1)+.07)*h));if(X1-X0<2||Y1-Y0<2||(X1-X0)*(Y1-Y0)>.92*w*h)return null;
+ const c=FR.cam||(FR.cam=new THREE.PerspectiveCamera());c.matrixAutoUpdate=false;c.near=cam.near;c.far=cam.far;c.matrixWorld.copy(cam.matrixWorld);c.matrix.copy(cam.matrixWorld);c.matrixWorldInverse.copy(FR.mx);c.layers.mask=cam.layers.mask;const sx=w/(X1-X0),sy=h/(Y1-Y0),cx=(X0+X1)/w-1,cy=(Y0+Y1)/h-1;M.set(sx,0,0,-cx*sx,0,sy,0,-cy*sy,0,0,1,0,0,0,0,1);c.projectionMatrix.multiplyMatrices(M,cam.projectionMatrix);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();vp.set(X0,Y0,X1-X0,Y1-Y0);window.__fq=[X0,Y0,X1-X0,Y1-Y0,w,h];return c;}
 function render(now){MF.n++;scene.updateMatrixWorld();scene.autoUpdate=false;try{stillBegin();}catch(e){console.warn('still78',e);ST.off=1;}try{frostPass();}catch(e){console.warn('frost76',e);FR.on=FR.off=1;}if(composer){expPass.uniforms.e.value=renderer.toneMappingExposure/.6;finalPass.uniforms.t.value=(now||0)%1000;composer.render();}else renderer.render(scene,cam);stillEnd();scene.autoUpdate=true;}
 // ---------- first-person movement with collisions and stairs ----------
 const EXPK=window.WALK_EXPK||0.42;
@@ -1892,6 +1895,12 @@ function walkTick(dt){walkPace();const K=W.keys;if(K.KeyW||K.KeyA||K.KeyS||K.Key
   {const k=Math.min(1,AW.t/s),e=k*k*(3-2*k);turn(q[3]+(q[4]-q[3])*e,-.06,3.2);if(AW.t>=s+.15)walkLeg(AW.i+1);}}
 addEventListener('keydown',e=>{if(e.repeat||typing()||e.ctrlKey||e.metaKey||e.altKey||window.__riding)return;if(e.code==='KeyC'){if(AW.on)walkPause();else if(AW.paused)walkResume();else walkGo();}else if(e.code==='Escape'&&(AW.on||AW.paused||AW.done))walkStop();});
 if(window.__DBG)window.__aw=()=>[AW,W,walkGo,walkPause,walkResume,walkSkip,walkStop];
+
+// ---------- a mirror is only worth drawing (it draws the room twice) when some part of it can really be seen from here ----------
+const MIR={r:new THREE.Raycaster(),a:new THREE.Vector3(),d:new THREE.Vector3(),p:new THREE.Vector3(),n:0};
+function mirSeen(r){const u=r.userData;if(!u.pt){const g=r.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox;u.pt=[];for(let i=0;i<5;i++)for(let j=0;j<5;j++){const q=(i*2+j*3)%5,s=[.03,.27,.5,.73,.97];u.pt.push(new THREE.Vector3(b.min.x+(b.max.x-b.min.x)*s[q],b.min.y+(b.max.y-b.min.y)*s[(j+i)%5],0));}u.k=0;u.no=99;u.cp=new THREE.Vector3(1e6,0,0);}
+  const c=cam.position,far=c.distanceTo(u.cp);u.cp.copy(c);if(far>1.5)u.no=99;const all=u.vis===undefined||far>1.5;let hit=false;const n=all?25:7;for(let i=0;i<n;i++){const j=(u.k+i)%25;MIR.a.copy(u.pt[j]).applyMatrix4(r.matrixWorld);MIR.d.copy(MIR.a).sub(c);const L=MIR.d.length();if(L<.4){hit=true;break;}MIR.r.set(c,MIR.d.multiplyScalar(1/L));MIR.r.far=L-.06;MIR.r.camera=cam;if(!cast(MIR.r).some(h=>!h.object.userData.cu&&!FR.ms.includes(h.object)&&!/glass/i.test((h.object.material&&h.object.material.name)||'')&&!/^N__3(10|22)/.test(h.object.name))){hit=true;u.k=j;break;}}
+  if(hit)u.no=0;else{u.no++;if(!all)u.k=(u.k+7)%25;}return u.vis=u.no<5;}
 // ---------- Ring devices: doorbell by the front door, floodlight cam up in the front gable, camera on the back wall ----------
 const RNG={led:null,on:null};
 function ringCams(){const T=THREE,S=V72.sun,V=(x,y,z)=>new T.Vector3(x,y,z),BK=[.030,.031,.034],GL=[.012,.013,.016],SN=[.34,.33,.31],GM=[.10,.10,.105];
@@ -1953,6 +1962,15 @@ window.__probe=(x,z,f)=>{const o=[W.x,W.z,W.feet];W.x=x;W.z=z;W.feet=f;const r=[
 // the front yards, sidewalks and street are walkable: stand on the street scene itself
 var STG=null;function streetAt(x,z){if(W.feet<-3||W.feet>4||z<57||z>116||x<-88||x>118||((x<-5||x>35)&&z<69))return null;if(!STG){STG=[];scene.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&/^st_/.test(o.name))STG.push(o);});}
   const r=ray.far;o3.set(x,2,z);ray.set(o3,DOWN);ray.far=6;const h=ray.intersectObjects(STG,false).find(q=>q.point.y>-1.7&&q.point.y<-.3);ray.far=r;return h?h.point.y:-.62;}
+// ---------- shortcuts: one per floor or area, the two tours, and everything else behind "More" ----------
+{const box=document.getElementById('chips'),old=[...box.children],by=id=>document.getElementById(id);for(const b of old)if(!b.id)b.remove();
+ const c=document.createElement('style');c.textContent='.chips{flex-wrap:wrap;row-gap:7px}.chips .brk{flex:0 0 0;height:20px;align-self:center;border-left:1px solid var(--line);margin:0 3px}.chips .tool{display:none}.chips.more .tool{display:block}@media (max-width:760px){.chips{justify-content:center;gap:4px;row-gap:7px;padding-left:6px;padding-right:6px}.chips .chip{padding:8px 7.5px;font-size:.78rem}.chips .chip:not(.spot){padding:8px 11px}.chips .brk{flex:0 0 100%;height:0;border:0;margin:0 0 -7px}.chips.more .spot,.chips.more .brk{display:none}}';document.head.appendChild(c);
+ const F=document.createDocumentFragment();
+ for(const [k,n] of [['front','Front'],['foyer','Main floor'],['hall','Upstairs'],['lounge','Basement'],['yard','Backyard']]){const b=document.createElement('button');b.className='chip spot';b.textContent=n;b.onclick=()=>{b.blur();jump(k);};F.appendChild(b);}
+ const s=document.createElement('span');s.className='brk';F.appendChild(s);F.appendChild(by('walkchip'));F.appendChild(by('ridechip'));
+ const m=document.createElement('button');m.className='chip';m.id='morechip';m.textContent='More';m.setAttribute('aria-expanded','false');m.onclick=()=>{const on=box.classList.toggle('more');m.textContent=on?'Less':'More';m.setAttribute('aria-expanded',on);m.blur();};F.appendChild(m);
+ for(const id of ['nightchip','measchip','labchip','eerochip']){const b=by(id);if(b){b.classList.add('tool');F.appendChild(b);}}
+ box.setAttribute('aria-label','Jump to a floor');box.appendChild(F);}
 function loop(now){requestAnimationFrame(loop);if(RIDE.r&&RIDE.r.on){RIDE.r.frame(now);W.last=now;return;}if(window.__riding){W.last=now;return;}labTick();const dt=Math.min(.05,W.last?(now-W.last)/1000:0);W.last=now;
   const K=W.keys;let f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0)+(-W.joy.y),s=(K.KeyD?1:0)-(K.KeyA?1:0)+W.joy.x;
   W.yv=(W.yv||0)+(((K.ArrowLeft?1:0)-(K.ArrowRight?1:0))*1.9-(W.yv||0))*(1-Math.exp(-dt*11));W.yaw+=W.yv*dt;
@@ -1971,7 +1989,7 @@ function loop(now){requestAnimationFrame(loop);if(RIDE.r&&RIDE.r.on){RIDE.r.fram
   const og=meta.phys?(grp==='X'||!md?1:Math.max(1,Math.min(3.2,.42/Math.max(.12,(expPhys(grp)||1))))):((W.z<0&&grp==='G')?1:1.75);if(Math.abs(og-(W.og||0))>.002){W.og=(W.og||og)+(og-(W.og||og))*Math.min(1,dt*3);if(Math.abs(og-W.og)<.004)W.og=og;
     for(const[m,b,t]of outdoor){if(t==='c'){m.color.copy(b).multiplyScalar(W.og);if(NIGHT.on){const v=skyDome&&(m===skyDome.material||m===scene.fog)?NIGHT.SK:NIGHT.NV;m.color.r*=v.x;m.color.g*=v.y;m.color.b*=v.z;}}else m.lightMapIntensity=b*W.og;}}
   for(const r of refl){const dx=cam.position.x-r.position.x,dz=cam.position.z-r.position.z,dy=cam.position.y-r.position.y;
-    r.visible=Math.abs(dy)<6&&dx*dx+dz*dz<300&&dx*r.userData.n.x+dz*r.userData.n.z>.05;}
+    r.visible=Math.abs(dy)<6&&dx*dx+dz*dz<300&&dx*r.userData.n.x+dz*r.userData.n.z>.05&&mirSeen(r);if(r.userData.fb)r.userData.fb.visible=!r.visible;}
   render(now);}
 // input
 addEventListener('keydown',e=>{if(/^(Key[WASD]|Arrow|Shift|Space)/.test(e.code)){W.keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault();}});
